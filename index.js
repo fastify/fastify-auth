@@ -47,6 +47,9 @@ function auth (pluginOptions) {
         functions[i] = functions[i].bind(this)
       } else {
         const subArrayLength = functions[i].length
+        if (subArrayLength === 0) {
+          throw new Error('Empty sub-arrays are not supported')
+        }
         for (let j = 0; j < subArrayLength; j++) {
           if (Array.isArray(functions[i][j])) {
             throw new TypeError('Nesting sub-arrays is not supported')
@@ -167,6 +170,7 @@ function auth (pluginOptions) {
       }
 
       this.processAuthArray = function processAuthArray (funcs, callback, err) {
+        if (funcs.length === 0) return callback(new Error('Empty sub-arrays are not supported'))
         const func = funcs[that.j++]
         if (!func) return callback(err)
 
