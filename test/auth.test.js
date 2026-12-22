@@ -144,6 +144,48 @@ test('Options: empty array functions input', (t, done) => {
   })
 })
 
+test('Options: empty sub-array functions input', (t, done) => {
+  t.plan(4)
+
+  const app = Fastify()
+  app.register(fastifyAuth).after(() => {
+    try {
+      app.addHook('preHandler', app.auth([[]]))
+      app.get('/', (_req, res) => res.send(42))
+    } catch (error) {
+      t.assert.ok(error)
+      t.assert.strictEqual(error.message, 'Empty sub-arrays are not supported')
+    }
+  })
+
+  app.inject({
+    method: 'GET',
+    url: '/'
+  }, (err, res) => {
+    t.assert.ifError(err)
+    t.assert.strictEqual(res.statusCode, 404)
+    done()
+  })
+})
+
+test('Empty sub-array added after registration fails closed', async (t) => {
+  const app = Fastify()
+  await app.register(fastifyAuth)
+
+  const functions = [(_req, _reply, done) => done(new Error('deny'))]
+  app.route({
+    method: 'GET',
+    url: '/',
+    preHandler: app.auth(functions),
+    handler: (_req, reply) => reply.send({ secret: 'data' })
+  })
+
+  functions.push([])
+
+  const res = await app.inject({ method: 'GET', url: '/' })
+  t.assert.strictEqual(res.statusCode, 401)
+})
+
 test('Options: faulty relation', (t, done) => {
   t.plan(4)
 
